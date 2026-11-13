@@ -269,7 +269,7 @@ def figure_plural_corpus_llm(Mc, pts, targets, out, layer=8,
     Ml = gram_from_vectors(X)
     short = "gpt2" if model == "gpt2" else model.split("/")[-1]
     if short.lower().startswith("qwen"):
-        short = "qwen"
+        short = "Qwen"
     print(f"{model} layer {used_layer} Gram for {title}")
     plt.rcParams.update({
         "pdf.fonttype": 42, "ps.fonttype": 42,
@@ -308,7 +308,7 @@ def figure_plural_corpus_llm(Mc, pts, targets, out, layer=8,
         bbox_transform=fig.transFigure,
         handlelength=0.9, columnspacing=1.4,
     )
-    tag = "" if model == "gpt2" else f"_{short}"
+    tag = "" if model == "gpt2" else f"_{short.lower()}"
     fig.savefig(f"{out}_king_kings{tag}.pdf", bbox_inches="tight")
     fig.savefig(f"{out}_king_kings{tag}.png", dpi=170, bbox_inches="tight")
     print(f"saved -> {out}_king_kings{tag}.(pdf|png)")

@@ -290,7 +290,7 @@ def main():
     if args.mock:
         llm_sub = "LLM"
     elif "qwen" in args.model.lower():
-        llm_sub = "qwen"
+        llm_sub = "Qwen"
     else:
         llm_sub = args.model.split("/")[-1]
     names_c_s = [subset_label(nm) for nm in names_c]

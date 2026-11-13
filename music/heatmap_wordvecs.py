@@ -23,6 +23,8 @@ Training (same --sequences / --window as M*):
 
 Writes one two-panel figure (Word2Vec left, GloVe right):
   wordvec_planes.pdf/.png
+  Majors/minors use the cyclic red/blue shade wheels in triad_colors.py
+  (same as heatmap_chordbert_cyclic.py).
 
 Usage:  python3 heatmap_wordvecs.py
             [--sequences chord_sequences_full.json] [--window 3]
@@ -37,6 +39,7 @@ import numpy as np
 
 import chordlib as cl
 import heatmap_theory as fht
+import triad_colors as tc
 
 
 def chord_cosines(E, T):
@@ -269,8 +272,7 @@ def fit_plane(name, X, M, scale_plot=True):
     return Emp, Th
 
 
-def save_two_panel(Emp_w, Th_w, Emp_g, Th_g, out_stem, adjust_text, plt,
-                   Line2D):
+def save_two_panel(Emp_w, Th_w, Emp_g, Th_g, out_stem, adjust_text, plt):
     fig, axes = plt.subplots(1, 2, figsize=(12.4, 6.6))
     packs = [
         fht.theory_panel(axes[0], Emp_w, Th_w, 0),
@@ -278,22 +280,13 @@ def save_two_panel(Emp_w, Th_w, Emp_g, Th_g, out_stem, adjust_text, plt,
     ]
     axes[0].set_title("Word2Vec", fontsize=20, pad=12)
     axes[1].set_title("GloVe", fontsize=20, pad=12)
-    legend_handles = [
-        Line2D([0], [0], color="tab:red", lw=2.5, label="major"),
-        Line2D([0], [0], color="tab:blue", lw=2.5, label="minor"),
-        Line2D([0], [0], marker="o", color="gray", linestyle="None",
-               markersize=9, markerfacecolor="gray", label="empirical"),
-        Line2D([0], [0], marker="o", color="gray", linestyle="None",
-               markersize=10, markerfacecolor="none",
-               markeredgecolor="gray", markeredgewidth=1.5, label="theory"),
-    ]
+    for texts, _ in packs:
+        tc.color_overlay(texts[0].axes, texts)
     fig.canvas.draw()
     b0, b1 = axes[0].get_position(), axes[1].get_position()
-    legend_x = 0.5 * (b0.x0 + b1.x1)
-    fig.legend(handles=legend_handles, loc="upper center", ncol=4,
-               fontsize=16, frameon=False,
-               bbox_to_anchor=(legend_x, b0.y0 - 0.04),
-               handletextpad=0.3)
+    fig.legend(handles=tc.legend_handles(), fontsize=16,
+               bbox_to_anchor=(0.5 * (b0.x0 + b1.x1), b0.y0 - 0.04),
+               **tc.legend_kwargs())
     fig.canvas.draw()
     for texts, E in packs:
         adjust_text(
@@ -334,7 +327,6 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from adjustText import adjust_text
-    from matplotlib.lines import Line2D
 
     plt.rcParams.update({
         "pdf.fonttype": 42,
@@ -364,8 +356,7 @@ def main():
     Emp_g, Th_g = fit_plane("GloVe", X_g, M)
     report_per_plane("Word2Vec", X_w, M, k_planes=args.k_planes)
     report_per_plane("GloVe", X_g, M, k_planes=args.k_planes)
-    save_two_panel(Emp_w, Th_w, Emp_g, Th_g, args.out, adjust_text, plt,
-                   Line2D)
+    save_two_panel(Emp_w, Th_w, Emp_g, Th_g, args.out, adjust_text, plt)
 
 
 if __name__ == "__main__":
