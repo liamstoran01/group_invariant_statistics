@@ -1,0 +1,15 @@
+model,pc,variance_share,irrep_closest,cos_closest,irrep_norepeat,cos_norepeat
+fastText crawl-300d-2M (Common Crawl),1,0.502654,royalty,0.994308,royalty,0.994308
+fastText crawl-300d-2M (Common Crawl),2,0.190316,gender,0.859015,gender,0.859015
+fastText crawl-300d-2M (Common Crawl),3,0.154849,plurality,0.950999,plurality,0.950999
+fastText crawl-300d-2M (Common Crawl),4,0.073168,royalty x plurality,0.944270,royalty x plurality,0.944270
+fastText crawl-300d-2M (Common Crawl),5,0.045746,royalty x gender,0.808911,royalty x gender,0.808911
+fastText crawl-300d-2M (Common Crawl),6,0.023124,gender x plurality,0.734875,gender x plurality,0.734875
+fastText crawl-300d-2M (Common Crawl),7,0.010143,royalty x gender x plurality,0.766308,royalty x gender x plurality,0.766308
+GloVe 840B 300d (Common Crawl),1,0.499348,royalty,0.985597,royalty,0.985597
+GloVe 840B 300d (Common Crawl),2,0.174987,gender,0.870873,gender,0.870873
+GloVe 840B 300d (Common Crawl),3,0.155121,plurality,0.863378,plurality,0.863378
+GloVe 840B 300d (Common Crawl),4,0.080423,royalty x plurality,0.896586,royalty x plurality,0.896586
+GloVe 840B 300d (Common Crawl),5,0.056823,royalty x gender,0.887064,royalty x gender,0.887064
+GloVe 840B 300d (Common Crawl),6,0.020480,gender x plurality,0.796472,gender x plurality,0.796472
+GloVe 840B 300d (Common Crawl),7,0.012816,royalty x gender x plurality,0.824311,royalty x gender x plurality,0.824311
