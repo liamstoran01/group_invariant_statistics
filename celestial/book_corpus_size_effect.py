@@ -125,9 +125,9 @@ def main():
                     label="5-95% of simulations")
     ax.scatter([1], [tF[0]], marker="*", s=240, color="tab:orange",
                zorder=5, label=f"book corpus ({tF[0]:.2f})")
-    ax.axhline(0.92, color="tab:red", ls="--", lw=1.2)
+    ax.axhline(0.93, color="tab:red", ls="--", lw=1.2)
     ax.text(0.02, 0.86,
-            "Mistral Large 2\nper-object cosine\nsimilarity (0.92)",
+            "Mistral Large 2\nper-object cosine\nsimilarity (0.93)",
             color="tab:red", fontsize=17, va="top", ha="left",
             linespacing=1.15, transform=ax.transAxes)
     ax.set_xscale("log")

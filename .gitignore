@@ -32,8 +32,15 @@ model_sky_heatmaps/
 # Word2Vec / GloVe training caches
 analogies/cube_wordvecs_cache/
 analogies/cube_mstar_cache/
+music/wordvec_cache/
+celestial/wordvec_cache/
 
-# Generated JSON (keep the ChordBERT/Bach label sidecar and constellation aliases)
+# Scripts, caches, and plots that do not produce a paper figure or number
+unused/
+
+# Generated JSON (keep the ChordBERT/Bach and wordvec label sidecars
+# and constellation aliases)
 *.json
 !label_positions_heatmap_chordbert.json
+!label_positions_wordvec_planes.json
 !**/constellations.json

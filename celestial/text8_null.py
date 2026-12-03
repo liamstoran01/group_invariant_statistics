@@ -30,7 +30,7 @@ import skylib as sk
 _DEFAULT_TEXT8 = str(Path(__file__).resolve().parent.parent / "months" / "text8.txt")
 
 WIN, ALPHA, MINC = 30, 0.25, 5
-NPERM = 300
+NPERM = 500
 
 
 def main():
@@ -73,7 +73,7 @@ def main():
         return np.degrees(np.median(np.arccos(np.clip(
             np.sum(xyzO[a[m]] * xyzO[b[m]], 1), -1, 1))))
     obs = med(seq)
-    nullc = [med(rng.permutation(seq)) for _ in range(150)]
+    nullc = [med(rng.permutation(seq)) for _ in range(500)]
     z = (np.mean(nullc) - obs) / max(np.std(nullc), 1e-9)
     print(f"coherence: median hop {obs:.0f} deg vs shuffled "
           f"{np.mean(nullc):.0f} deg, z = {z:.1f}")

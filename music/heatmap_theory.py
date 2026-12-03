@@ -34,9 +34,13 @@ def positions_path(dim):
     return f"label_positions_{int(dim)}d.json"
 
 
-def heatmap_panel(ax, M, title, vmax, show_ylabels=True):
-    """Heatmap with major/minor block labels instead of per-chord ticks."""
-    im = ax.imshow(M, cmap="RdBu_r", vmin=-vmax, vmax=vmax)
+def heatmap_panel(ax, M, title, vmax, show_ylabels=True, cmap="berlin"):
+    """Heatmap with major/minor block labels instead of per-chord ticks.
+
+    Default cmap is berlin (Crameri): blue–white–red, same as the
+    linear-analogy M* matrices. Positive is red, negative is blue.
+    """
+    im = ax.imshow(M, cmap=cmap, vmin=-vmax, vmax=vmax)
     # Label centers have no tick marks; a single thick tick marks the split.
     ax.set_xticks([5.5, 17.5])
     ax.set_xticklabels(["majors", "minors"], fontsize=20)

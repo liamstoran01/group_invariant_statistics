@@ -20,14 +20,15 @@ Usage:  python heatmap_chordbert.py
             [--out heatmap_chordbert.pdf]
             [--irrep_out fig_chordbert_l3_irreps.pdf] [--k_modes 5]
             [--place] [--positions label_positions_heatmap_chordbert.json]
-            [--null_rounds 500] [--null_seed 0]
+            [--null_rounds 2000] [--null_seed 0]
 
   --place  Open a 1:1 interactive editor with only the Bach + ChordBERT
            panels (true equal aspect). Drag labels, close the window to
            write the positions JSON. Headless runs reuse that sidecar
            after adjustText. Override with --positions.
 
-  --null_rounds  Chord-permutation null for each subplot (default 500):
+  --null_rounds  Chord-permutation null for each subplot (default 2000,
+           the count behind the reported T/I R^2 p-value):
            permute the 24 triad labels on the Gram, recompute that
            panel's statistic, print observed vs null mean and 95% CI.
 
@@ -159,7 +160,7 @@ def _null_mean_ci(vals, alpha=0.05):
     return float(vals.mean()), float(lo), float(hi)
 
 
-def run_chord_permutation_nulls(M, M_cb, e5_modes, n_rounds=500, seed=0):
+def run_chord_permutation_nulls(M, M_cb, e5_modes, n_rounds=2000, seed=0):
     """Chord-label permutation nulls for each of the four figure panels.
 
     Each round draws a random permutation p of the 24 triads and replaces
@@ -200,9 +201,13 @@ def run_chord_permutation_nulls(M, M_cb, e5_modes, n_rounds=500, seed=0):
     print("\nnull summary (observed | null mean | 95% [lo, hi]):")
     for panel, key in panel_names:
         mu, lo, hi = _null_mean_ci(null[key])
+        n_hi = int(np.sum(null[key] >= obs[key] - 1e-12))
         print(f"  {panel:22s}  {key:20s}  "
               f"obs {obs[key]:.3f}  |  null {mu:.3f}  "
-              f"95% [{lo:.3f}, {hi:.3f}]")
+              f"95% [{lo:.3f}, {hi:.3f}]  |  "
+              f"{n_hi} of {n_rounds} reach it"
+              + (f"  (p ≤ {1 / n_rounds:.1e})" if n_hi == 0 else
+                 f"  (p = {n_hi / n_rounds:.4f})"))
     return obs, null
 
 
@@ -422,7 +427,7 @@ def main():
     ap.add_argument("--positions", default=None,
                     help="JSON for Bach + ChordBERT labels "
                          f"(default: {DEFAULT_POS})")
-    ap.add_argument("--null_rounds", type=int, default=500,
+    ap.add_argument("--null_rounds", type=int, default=2000,
                     help="chord-permutation null rounds per subplot "
                          "(0 to skip)")
     ap.add_argument("--null_seed", type=int, default=0,

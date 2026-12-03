@@ -13,5 +13,5 @@ source .venv/bin/activate
 Or run a script without activating, i.e.: `uv run python months/months.py`.
 
 # Code Layout
-The folders months, music, and celestial contain the code for their corresponding experiments in the paper.  For more details
+The folders analogies, months, music, and celestial contain the code for their corresponding experiments in the paper.  For more details
 on their respective scripts, view their individual README.md files.

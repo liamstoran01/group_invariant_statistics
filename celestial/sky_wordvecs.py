@@ -22,6 +22,7 @@ Usage:  python3 sky_wordvecs.py
             [--out wordvec_sky_overlay.pdf]
 """
 import argparse
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -35,6 +36,8 @@ from sky_overlay_harmonics import (
     VIEWS, harmonic_bases, procrustes, fixed_slice, null_stats,
     weighted_modes_signed,
 )
+
+_CACHE = Path(__file__).resolve().parent / "wordvec_cache"
 
 
 def torch_device():
@@ -214,6 +217,104 @@ def gram_modes(X, sw, k=12):
     return weighted_modes_signed(G, sw, k)
 
 
+def _cache_paths(dim, window, seed, epochs):
+    _CACHE.mkdir(exist_ok=True)
+    tag = f"books_d{dim}_w{window}_s{seed}_e{epochs}"
+    return dict(
+        w2v=_CACHE / f"w2v_{tag}.npz",
+        glove=_CACHE / f"glove_{tag}.npz",
+    )
+
+
+def _save_emb(path, vocab, X):
+    words = np.empty(len(vocab), dtype=object)
+    for tok, i in vocab.items():
+        words[i] = tok
+    np.savez(path, words=words, X=np.asarray(X))
+    print(f"cached {path.name}  shape {X.shape}")
+
+
+def _load_emb(path):
+    z = np.load(path, allow_pickle=True)
+    words = [str(w) for w in z["words"]]
+    vocab = {w: i for i, w in enumerate(words)}
+    print(f"loaded {path.name}  shape {z['X'].shape}")
+    return vocab, z["X"].astype(np.float64)
+
+
+def omit_for_plot(A, Ba, lon, names, hide=("peacock",), quiet=False):
+    """Drop named objects from the drawing only; scores stay on the full set."""
+    hide_l = {h.lower() for h in hide if h}
+    if not hide_l:
+        return A, Ba, lon
+    m = np.array([str(n).lower() not in hide_l for n in names], dtype=bool)
+    n_drop = int((~m).sum())
+    if n_drop and not quiet:
+        print(f"plot omits {sorted(hide_l)} ({n_drop} object"
+              f"{'s' if n_drop != 1 else ''}); scores use all {len(names)}")
+    return A[m], Ba[m], lon[m]
+
+
+def compute_wordvec_overlays(dim=50, window=None, epochs=100, seed=0,
+                             nperm=300, refresh=False, drop=()):
+    """Train or load book Word2Vec / GloVe and return dipole overlays.
+
+    Dipole: leading 3 signed eigenmodes of the density-weighted Gram vs
+    true (x,y,z); rotation only. Same keep-set as the Books M* overlay.
+    """
+    if window is None:
+        window = sk.WINDOW
+    rng = np.random.default_rng(0)
+    names, lat, lon, streams, canon = sk.corpus_stream()
+    keep, _, _, ntok = sk.corpus_mstar(names, streams, canon)
+    if drop:
+        drop_l = {n.lower() for n in drop}
+        keep = [i for i in keep if names[i].lower() not in drop_l]
+        print(f"dropped {sorted(drop_l)}; {len(keep)} objects remain")
+    latb, lonb = lat[keep], lon[keep]
+    xyzb = sk.unit_vectors(latb, lonb)
+    wb, _ = sk.density_weights(xyzb)
+    swb = np.sqrt(wb)[:, None]
+    Bb = harmonic_bases(latb, lonb, wb)
+    print(f"books: {sk.BOOKS}  tokens {ntok}  kept objects {len(keep)}")
+
+    paths = _cache_paths(dim, window, seed, epochs)
+    need = refresh or not (paths["w2v"].is_file() and paths["glove"].is_file())
+    vocab = encoded = device = None
+    if need:
+        device = torch_device()
+        vocab, encoded = encode_streams(streams)
+
+    if paths["w2v"].is_file() and not refresh:
+        voc_w, Xw_all = _load_emb(paths["w2v"])
+    else:
+        Xw_all = train_word2vec(vocab, encoded, window, dim, epochs, seed,
+                                device)
+        _save_emb(paths["w2v"], vocab, Xw_all)
+        voc_w = vocab
+
+    if paths["glove"].is_file() and not refresh:
+        voc_g, Xg_all = _load_emb(paths["glove"])
+    else:
+        Xg_all = train_glove(vocab, encoded, window, dim, epochs, seed,
+                             device)
+        _save_emb(paths["glove"], vocab, Xg_all)
+        voc_g = vocab
+
+    Xw = object_matrix(voc_w, Xw_all, names, keep, canon)
+    Xg = object_matrix(voc_g, Xg_all, names, keep, canon)
+    lam_w, U_w = gram_modes(Xw, swb, 12)
+    lam_g, U_g = gram_modes(Xg, swb, 12)
+    Aw, Baw, cm_w, cmed_w, cq_w, cqmed_w = report_dipole_quad(
+        "Word2Vec", U_w, lam_w, swb, xyzb, Bb, rng, nperm)
+    Ag, Bag, cm_g, cmed_g, cq_g, cqmed_g = report_dipole_quad(
+        "GloVe", U_g, lam_g, swb, xyzb, Bb, rng, nperm)
+    return dict(lonb=lonb, names=np.array([names[i] for i in keep]),
+                Aw=Aw, Baw=Baw, Ag=Ag, Bag=Bag,
+                cm_w=cm_w, cmed_w=cmed_w, cm_g=cm_g, cmed_g=cmed_g,
+                cq_w=cq_w, cqmed_w=cqmed_w, cq_g=cq_g, cqmed_g=cqmed_g)
+
+
 def report_dipole_quad(name, U, lam, sw, xyz, Bb, rng, nperm):
     A, Ba, cm, cmed = fixed_slice(U, lam, sw, slice(0, 3), xyz,
                                   scale=False)
@@ -249,6 +350,10 @@ def main():
                     help="skip-gram / GloVe window (default: skylib WINDOW)")
     ap.add_argument("--drop", nargs="*", default=[],
                     help="catalogue names to omit from the overlay/fit")
+    ap.add_argument("--show-peacock", action="store_true",
+                    help="include Peacock in the drawing (default: hide it; "
+                         "scores always use the full keep-set)")
+    ap.add_argument("--refresh-cache", action="store_true")
     ap.add_argument("--out", default="wordvec_sky_overlay.pdf")
     args = ap.parse_args()
 
@@ -259,35 +364,15 @@ def main():
     from matplotlib.colors import Normalize
     from matplotlib.lines import Line2D
 
-    rng = np.random.default_rng(0)
-    names, lat, lon, streams, canon = sk.corpus_stream()
-    keep, Mb, p, ntok = sk.corpus_mstar(names, streams, canon)
-    if args.drop:
-        drop = {n.lower() for n in args.drop}
-        keep = [i for i in keep if names[i].lower() not in drop]
-        print(f"dropped {sorted(drop)}; {len(keep)} objects remain")
-    latb, lonb = lat[keep], lon[keep]
-    xyzb = sk.unit_vectors(latb, lonb)
-    wb, _ = sk.density_weights(xyzb)
-    swb = np.sqrt(wb)[:, None]
-    Bb = harmonic_bases(latb, lonb, wb)
-    print(f"books: {sk.BOOKS}  tokens {ntok}  kept objects {len(keep)}")
-    device = torch_device()
-    vocab, encoded = encode_streams(streams)
-
-    Xw_all = train_word2vec(vocab, encoded, args.window, args.dim,
-                            args.epochs, args.seed, device)
-    Xw = object_matrix(vocab, Xw_all, names, keep, canon)
-    Xg_all = train_glove(vocab, encoded, args.window, args.dim,
-                         args.epochs, args.seed, device)
-    Xg = object_matrix(vocab, Xg_all, names, keep, canon)
-
-    lam_w, U_w = gram_modes(Xw, swb, 12)
-    lam_g, U_g = gram_modes(Xg, swb, 12)
-    Aw, Baw, *_ = report_dipole_quad(
-        "Word2Vec", U_w, lam_w, swb, xyzb, Bb, rng, args.nperm)
-    Ag, Bag, *_ = report_dipole_quad(
-        "GloVe", U_g, lam_g, swb, xyzb, Bb, rng, args.nperm)
+    wv = compute_wordvec_overlays(
+        dim=args.dim, window=args.window, epochs=args.epochs, seed=args.seed,
+        nperm=args.nperm, refresh=args.refresh_cache, drop=args.drop)
+    lonb, Aw, Baw, Ag, Bag = (
+        wv["lonb"], wv["Aw"], wv["Baw"], wv["Ag"], wv["Bag"])
+    hide = () if args.show_peacock else ("peacock",)
+    Aw, Baw, lon_w = omit_for_plot(Aw, Baw, lonb, wv["names"], hide)
+    Ag, Bag, lon_g = omit_for_plot(Ag, Bag, lonb, wv["names"], hide,
+                                  quiet=True)
 
     plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42})
     norm = Normalize(vmin=float(lonb.min()), vmax=float(lonb.max()))
@@ -296,12 +381,12 @@ def main():
     ax_w = fig.add_subplot(gs[0, 0], projection="3d")
     ax_g = fig.add_subplot(gs[0, 1], projection="3d")
     elev, azim = VIEWS[0]
-    for ax, A, Ba, title in (
-        (ax_w, Aw, Baw, "Word2Vec"),
-        (ax_g, Ag, Bag, "GloVe"),
+    for ax, A, Ba, lo, title in (
+        (ax_w, Aw, Baw, lon_w, "Word2Vec"),
+        (ax_g, Ag, Bag, lon_g, "GloVe"),
     ):
         ax.computed_zorder = False
-        draw_overlay(ax, A, Ba, lonb, norm)
+        draw_overlay(ax, A, Ba, lo, norm)
         ax.view_init(elev=elev, azim=azim)
         fill_overlay_frame(ax, A, Ba)
         style_axes(ax)

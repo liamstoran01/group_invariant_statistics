@@ -105,7 +105,7 @@ def main():
             return np.degrees(np.median(np.arccos(np.clip(
                 np.sum(xyzO[a[msk]] * xyzO[b[msk]], 1), -1, 1))))
         obs = med(seq)
-        nullc = [med(rng.permutation(seq)) for _ in range(150)]
+        nullc = [med(rng.permutation(seq)) for _ in range(500)]
         coh = obs                               # median angular hop (deg)
         zsc = (np.mean(nullc) - obs) / max(np.std(nullc), 1e-9)
 
@@ -142,7 +142,7 @@ def main():
             nb = len(keep)
             iub = np.triu_indices(nb, 1)
             nl = []
-            for _ in range(300):
+            for _ in range(500):
                 pm = rng.permutation(nb)
                 xp = np.clip((xyzb[pm] @ xyzb[pm].T), -1, 1)[iub]
                 wp = wb[pm][iub[0]] * wb[pm][iub[1]]

@@ -34,6 +34,39 @@ import numpy as np
 import chordlib as cl
 
 
+def save_plane_irrep_bars(row, stem):
+    """Figure 9: isotypic energy of the top three planes at window 3."""
+    irreps = cl.IRREPS
+    print(f"\nwindow {row['w']} plane isotypic energies")
+    for p, plane in enumerate(row["planes"]):
+        vals = "  ".join(f"{r}:{plane['purity_all'][r]:.3f}" for r in irreps)
+        print(f"  plane {p + 1}  lam {plane['lam'][0]:.1f}, "
+              f"{plane['lam'][1]:.1f}  |  {vals}")
+    fig, ax = plt.subplots(figsize=(8.4, 4.8))
+    x = np.arange(len(irreps))
+    width = 0.26
+    colors = ["tab:blue", "tab:orange", "tab:green"]
+    for p, plane in enumerate(row["planes"]):
+        vals = [plane["purity_all"][r] for r in irreps]
+        ax.bar(x + (p - 1) * width, vals, width * 0.92, color=colors[p],
+               label=(f"plane {p + 1} "
+                      f"($\\lambda$ = {plane['lam'][0]:.1f}, "
+                      f"{plane['lam'][1]:.1f})"))
+    ax.axhline(1 / 6, color="r", ls=":", lw=0.8)
+    ax.text(len(irreps) - 0.4, 1 / 6 + 0.03, "chance $= 1/6$",
+            color="r", fontsize=12, ha="right")
+    ax.set_xticks(x)
+    ax.set_xticklabels(irreps)
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("isotypic energy")
+    ax.legend(frameon=False, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(f"{stem}.pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(f"{stem}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
+    plt.close(fig)
+    print(f"saved -> {stem}.pdf / {stem}.png")
+
+
 def block_energy_fraction(M24, proj):
     Mc = cl.center(M24)
     Mc = 0.5 * (Mc + Mc.T)
@@ -88,6 +121,9 @@ def main():
             best = max(pur, key=pur.get)
             nums = cl.plane_numbers(E[:, 2 * p:2 * p + 2])
             row["planes"].append(dict(irrep=best, purity=pur[best],
+                                      purity_all=pur,
+                                      lam=(float(lam[2 * p]),
+                                           float(lam[2 * p + 1])),
                                       angle=nums["angle"],
                                       det_i=nums["det_i"],
                                       res=nums["res_t"]))
@@ -164,6 +200,9 @@ def main():
 
     fig.tight_layout()
     fig.savefig(args.out, bbox_inches="tight", pad_inches=0.02)
+    paper = next((r for r in rows if r["w"] == 3), None)
+    if paper is not None:
+        save_plane_irrep_bars(paper, "bach_plane_irreps")
     print(f"\nsaved -> {args.out}")
     png_out = (args.out[:-4] + ".png" if args.out.lower().endswith(".pdf")
                else args.out + ".png")

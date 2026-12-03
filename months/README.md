@@ -22,7 +22,7 @@ Optional flags: `--corpus text8.txt` (default) and `--out months.pdf`.
 
 ## Output
 
-The script prints corpus diagnostics.
+The script prints corpus diagnostics, the per-month cosine before and after the may-sense filter, and a 500-shuffle label null (mean and 95th percentile).
 
 It also writes a four-panel figure:
 
